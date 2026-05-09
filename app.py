@@ -21,10 +21,23 @@ def init_db():
             CREATE TABLE IF NOT EXISTS items (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 name TEXT NOT NULL,
-                quantity TEXT,
-                unit TEXT
+                quantity INTEGER NOT NULL DEFAULT 0,
+                unit TEXT,
+                category TEXT
             )
         """)
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS categories (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                name TEXT NOT NULL UNIQUE
+            )
+        """)
+        default_categories = ["Produce", "Dairy", "Meat", "Grains", "Canned Goods", "Frozen Foods", "Other"]
+        for cat in default_categories:
+            conn.execute(
+                "INSERT OR IGNORE INTO categories (name) VALUES (?)",
+                (cat,)
+            )
 
 @app.route("/")
 def index():
@@ -37,12 +50,15 @@ def pantry():
         name = request.form["name"].strip()
         quantity = request.form["quantity"].strip()
         unit = request.form["unit"].strip()
+        category = request.form.get("category", "").strip()
 
         errors = []
         if not name:
             errors.append("Item name is required.")
         if not quantity:
             errors.append("Quantity is required.")
+        elif not quantity.isdigit():
+            errors.append("Quantity must be a whole number.")
         elif int(quantity) < 0:
             errors.append("Quantity must be a non-negative number.")
         
@@ -53,22 +69,30 @@ def pantry():
         
         with get_db() as conn:
             conn.execute(
-                "INSERT INTO items (name, quantity, unit) VALUES (?, ?, ?)",
-                (name, quantity, unit)
+                "INSERT INTO items (name, quantity, unit, category) VALUES (?, ?, ?, ?)",
+                (name, int(quantity), unit, category or None)
             )
         flash("Item added!", "success")
         return redirect(url_for("pantry")) # redirect to avoid duplicate submissions
     
     q = request.args.get("q", "").strip()
+    category_filter = request.args.get("category", "").strip()
+
     with get_db() as conn:
+        query = "SELECT * FROM items WHERE 1=1"
+        params = []
+
         if q:
-            items = conn.execute(
-                "SELECT * FROM items WHERE name LIKE ?",
-                (f"%{q}%",)
-            ).fetchall()
-        else:
-            items = conn.execute("SELECT * FROM items").fetchall()
-    return render_template("index.html", name="Auske", items=items, q=q)
+            query += " AND name LIKE ?"
+            params.append(f"%{q}%")
+        if category_filter:
+            query += " AND category = ?"
+            params.append(category_filter)
+
+        items = conn.execute(query, params).fetchall()
+        categories = conn.execute("SELECT * FROM categories ORDER BY name").fetchall()
+
+    return render_template("index,html", name="Auske", items=items, q=q, categories=categories, category_filter=category_filter)
 
 @app.route("/pantry/delete/<int:item_id>", methods=["POST"])
 def delete_item(item_id):

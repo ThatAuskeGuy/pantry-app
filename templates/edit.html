@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+
+{% block title %}Edit Item{% endblock %}
+
+{% block content %}
+<h1>Edit Item</h1>
+<form method="POST" action="/pantry/edit/{{ item.id }}">
+    <input type="text" name="name" value="{{ item.name}}" required />
+    <input type="number" name="quantity" value="{{ item.quantity }}" required/>
+    <input type="text" name="unit" value="{{ item.unit }}" />
+    <button type="submit">Save Changes</button>
+</form>
+<a href="/pantry">Back to Pantry</a>
+{% endblock %}

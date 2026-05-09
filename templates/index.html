@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+
+{% block title %}{{ name }}'s Pantry{% endblock %}
+
+{% block content %}
+<h1>{{ name }}'s Pantry</h1>
+<form method="GET" action="/pantry">
+    <input type="text" name="q" placeholder="Search items..." value="{{ q }}" />
+    <button type="submit">Search</button>
+    {% if q %}
+        <a href="/pantry">Clear</a>
+    {% endif %}
+</form>
+<form method="POST" action="/pantry">
+    <input type="text" name="name" placeholder="Item name" required />
+    <input type="number" name="quantity" placeholder="Quantity" required/>
+    <input type="text" name="unit" placeholder="Unit (e.g. lbs, cups)" />
+    <button type="submit">Add Item</button>
+</form>
+<table>
+    <thead>
+        <tr>
+            <th>Name</th>
+            <th>Quantity</th>
+            <th>Unit</th>
+            <th>Action</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for item in items %}
+        <tr>
+            <td>{{ item.name }}</td>
+            <td>{{ item.quantity }}</td>
+            <td>{{ item.unit }}</td>
+            <td>
+                <a href="/pantry/edit/{{ item.id }}">Edit</a>
+                <form method="POST" action="/pantry/delete/{{ item.id }}">
+                    <button type="submit">Delete</button>
+                </form>
+            </td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+{% endblock %}
